@@ -117,21 +117,33 @@ document.addEventListener('pointerdown', () => Hint.reset(), true);
 /* ---------- arrastar peças ---------- */
 /* test(cx,cy) devolve o destino certo (ou null); placed(destino) corre depois de a peça voar para o sítio */
 function drag(el, test, placed) {
+  let act = null;
+  const begin = (x, y, id) => {
+    if (act || el.classList.contains('gone') || el.dataset.busy) return false;
+    act = { sx: x, sy: y, dx: 0, dy: 0, id }; el.classList.add('drag'); return true;
+  };
+  const move = (x, y) => { act.dx = x - act.sx; act.dy = y - act.sy; el.style.transform = `translate(${act.dx}px,${act.dy}px) scale(1.08)`; };
+  const end = () => {
+    const { dx, dy } = act; act = null; el.classList.remove('drag');
+    const [cx, cy] = centerOf(el), target = test(cx, cy);
+    if (!target) { el.style.transform = ''; return; }
+    const [tx, ty] = centerOf(target); el.dataset.busy = 1; el.classList.add('fly');
+    el.style.transform = `translate(${dx + tx - cx}px,${dy + ty - cy}px)`;
+    later(() => { el.classList.add('gone'); el.classList.remove('fly'); el.style.transform = ''; placed(target); }, 190);
+  };
+  /* iPad e telemóveis: eventos de toque, que o Safari nunca interrompe para fazer scroll ou zoom */
+  const find = e => act && [...e.changedTouches].find(t => t.identifier === act.id);
+  el.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (begin(t.clientX, t.clientY, t.identifier)) e.preventDefault(); }, { passive: false });
+  el.addEventListener('touchmove', e => { const t = find(e); if (!t) return; e.preventDefault(); move(t.clientX, t.clientY); }, { passive: false });
+  el.addEventListener('touchend', e => { if (find(e)) { e.preventDefault(); end(); } }, { passive: false });
+  el.addEventListener('touchcancel', e => { if (find(e)) end(); });
+  /* rato e caneta */
   el.addEventListener('pointerdown', e => {
-    if (el.classList.contains('gone') || el.dataset.busy) return;
+    if (e.pointerType === 'touch' || !begin(e.clientX, e.clientY, 'p')) return;
     e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
-    const sx = e.clientX, sy = e.clientY; let dx = 0, dy = 0; el.classList.add('drag');
-    const move = ev => { dx = ev.clientX - sx; dy = ev.clientY - sy; el.style.transform = `translate(${dx}px,${dy}px) scale(1.08)`; };
-    const up = () => {
-      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
-      el.classList.remove('drag');
-      const [cx, cy] = centerOf(el), target = test(cx, cy);
-      if (!target) { el.style.transform = ''; return; }
-      const [tx, ty] = centerOf(target); el.dataset.busy = 1; el.classList.add('fly');
-      el.style.transform = `translate(${dx + tx - cx}px,${dy + ty - cy}px)`;
-      later(() => { el.classList.add('gone'); el.classList.remove('fly'); el.style.transform = ''; placed(target); }, 190);
-    };
-    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    const mv = ev => move(ev.clientX, ev.clientY);
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); end(); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   });
 }
 const near = (cx, cy, slot, k = .7) => { const r = slot.getBoundingClientRect(); return Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2)) < Math.min(r.width, r.height) * k; };

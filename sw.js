@@ -1,6 +1,6 @@
 // Guarda o jogo no iPad para funcionar sem internet.
 // Com internet vai buscar sempre a versão mais recente; sem internet usa a cópia guardada.
-const CACHE = 'brincar-v13';
+const CACHE = 'brincar-v14';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png', './css/app.css',
   './js/core.js', './js/art-animals.js', './js/art-things.js', './js/art-animals-2.js', './js/art-things-2.js', './js/art-things-3.js', './js/pages.js', './js/scene.js', './js/ui.js', './js/games-1.js', './js/games-2.js', './js/games-3.js', './js/main.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

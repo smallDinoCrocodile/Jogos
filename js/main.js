@@ -67,6 +67,18 @@ $('.scn').innerHTML = buildScenery();
 S.stickers = S.stickers.filter(id => ART[id]); // autocolantes de figuras que já não existem
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
+/* Safari no iPad ignora user-scalable=no: um segundo toque rápido é tratado aqui, sem zoom, e o clique segue na mesma */
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+  const now = e.timeStamp, quick = now - lastTap < 450; lastTap = now;
+  if (!quick || e.defaultPrevented || e.changedTouches.length !== 1) return;
+  e.preventDefault();
+  const t = e.changedTouches[0], el = document.elementFromPoint(t.clientX, t.clientY) || e.target;
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
+}, { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.album,.sheet')) e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturechange', e => e.preventDefault());
+document.addEventListener('gestureend', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (location.hash === '#galeria') { document.body.dataset.scene = 'studio'; renderGallery(); } else showHome();
